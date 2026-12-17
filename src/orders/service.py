@@ -22,7 +22,7 @@ class Order:
 
 def place_order(order_id: str, operator: str, offer_id: str) -> Order:
     if not catalog.is_orderable(offer_id):
-        raise OrderRejected(f"offer {offer_id} is not orderable")
+        raise OrderRejected(f"offer {offer_id} cannot be ordered")
     return Order(order_id, operator, offer_id)
 
 
