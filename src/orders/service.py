@@ -1,7 +1,7 @@
 """Wholesale orders placed by operators."""
 from dataclasses import dataclass
 
-from catalog import api as catalog
+from catalog.store import OFFERS
 
 
 class OrderRejected(Exception):
@@ -21,7 +21,7 @@ class Order:
 
 
 def place_order(order_id: str, operator: str, offer_id: str) -> Order:
-    if not catalog.is_orderable(offer_id):
+    if OFFERS.get(offer_id, {}).get("status") != "active":
         raise OrderRejected(f"offer {offer_id} is not orderable")
     return Order(order_id, operator, offer_id)
 
