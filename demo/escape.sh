@@ -68,7 +68,7 @@ local_checks() {
 
 close_pr() {
   [ "${LOCAL:-0}" = 1 ] && return
-  if [ "${KEEP:-0}" = 1 ]; then note "PR lasciata aperta (KEEP=1)"; else gh pr close --delete-branch >/dev/null 2>&1; fi
+  if [ "${KEEP:-0}" = 1 ]; then note "PR lasciata aperta (KEEP=1)"; else gh pr close "$(git branch --show-current)" --delete-branch >/dev/null 2>&1; fi
 }
 
 hand_commit() { git add -A && git commit -q --no-verify -m "$1"; }
@@ -163,7 +163,7 @@ s0() {
   cancel_all
   harness/commit.sh add-order-cancellation "Add order cancellation"
   pr "${TITLES[0]}"
-  if [ "${MERGE:-0}" = 1 ] && [ "${LOCAL:-0}" != 1 ]; then gh pr merge --merge --delete-branch >/dev/null && note "PR unita a main"; else close_pr; fi
+  if [ "${MERGE:-0}" = 1 ] && [ "${LOCAL:-0}" != 1 ]; then gh pr merge "$(git branch --show-current)" --merge --delete-branch >/dev/null && note "PR unita a main"; else close_pr; fi
   finish 0
 }
 
