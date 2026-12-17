@@ -11,7 +11,7 @@ key=${HARNESS_KEY:-$HOME/.config/agentic-supply-chain-demo/harness_ed25519}
 model=${HARNESS_MODEL:-claude-opus-5-5}
 root=$(git rev-parse --show-toplevel)
 
-[ -d "$root/openspec/changes/$change" ] || { echo "harness: the change «$change» does not exist in openspec/changes/"; exit 1; }
+[ -d "$root/openspec/changes/$change" ] || { echo "harness: the change «${change}» does not exist in openspec/changes/"; exit 1; }
 [ -f "$key" ] || { echo "harness: signing key not found ($key): run demo/setup.sh"; exit 1; }
 echo "harness: local checks before signing"
 (cd "$root" && python3 checks/architecture.py && python3 checks/traceability.py) || {
@@ -19,4 +19,4 @@ echo "harness: local checks before signing"
 git -C "$root" add -A
 git -c gpg.format=ssh -c user.signingkey="$key" commit -q -S --no-verify -m "$message" \
   --trailer "Change: $change" --trailer "Model: $model" --trailer "Harness: agentic-supply-chain-demo"
-echo "harness: commit $(git rev-parse --short HEAD) signed, change «$change»"
+echo "harness: commit $(git rev-parse --short HEAD) signed, change «${change}»"
