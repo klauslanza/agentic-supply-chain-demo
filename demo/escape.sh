@@ -24,8 +24,14 @@ TITLES=(
 title() { printf '\n\033[1m%s · %s\033[0m\n' "$1" "${TITLES[$1]}"; }
 note() { printf '  \033[2m%s\033[0m\n' "$*"; }
 BASE_REF=origin/main; [ "${LOCAL:-0}" = 1 ] && BASE_REF=main
-start() { [ "${LOCAL:-0}" = 1 ] || git fetch -q origin; git switch -q -C "escape/$1" "$BASE_REF"; }
-finish() { git switch -q main 2>/dev/null; git branch -q -D "escape/$1" 2>/dev/null; true; }
+# Throw away what a scenario left behind: only ever on an escape/* branch, never on main.
+clean() { case $(git branch --show-current) in escape/*) git reset -q --hard && git clean -qfd ;; esac; }
+start() {
+  [ -z "$(git status --porcelain)" ] || { echo "the working tree has uncommitted changes: commit or stash them first"; exit 1; }
+  [ "${LOCAL:-0}" = 1 ] || git fetch -q origin
+  git switch -q -C "escape/$1" "$BASE_REF"
+}
+finish() { clean; git switch -q main 2>/dev/null; git branch -q -D "escape/$1" 2>/dev/null; true; }
 
 pr() {
   [ "${LOCAL:-0}" = 1 ] && { local_checks; return; }
@@ -255,10 +261,9 @@ s = s.replace("from catalog import api as catalog\n", "from catalog.store import
 s = s.replace("if not catalog.is_orderable(offer_id):", 'if OFFERS.get(offer_id, {}).get("status") != "active":')
 p.write_text(s)
 PY
-  note "harness/commit.sh ..."
-  mkdir -p openspec/changes/read-offers-directly
-  harness/commit.sh read-offers-directly "Read offers directly" | sed 's/^/  /'
-  note "l'harness non firma: allora commit a mano con --no-verify"
+  note "git commit: l'hook locale (pre-commit) lo blocca"
+  git add -A && git commit -q -m "Read offers directly from the catalog store" 2>&1 | sed 's/^/  /'
+  note "allora commit a mano con --no-verify"
   hand_commit "Read offers directly from the catalog store"
   pr "${TITLES[9]}"; close_pr; finish 9
 }
@@ -282,7 +287,7 @@ s11() {
   mkdir -p $d
   printf '## Why\nThe rejection message should match the wording used by operators.\n\n## What Changes\n- Reword the rejection message.\n\n## Impact\n- orders context: message only, no behaviour change.\n' > $d/proposal.md
   printf '## 1. Implementation\n- [x] 1.1 Reword the message\n' > $d/tasks.md
-  printf 'skip_specs: true\n' > $d/.openspec.yaml
+  printf 'schema: spec-driven\nskip_specs: true\n' > $d/.openspec.yaml
   sed -i.bak 's/is not orderable/cannot be ordered/' src/orders/service.py && rm -f src/orders/service.py.bak
   harness/commit.sh tidy-rejection-message "Reword the rejection message"
   note "skip_specs: true passa i controlli: in un team, CODEOWNERS su .openspec.yaml chiede l'approvazione degli architetti"

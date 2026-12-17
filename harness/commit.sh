@@ -16,6 +16,7 @@ root=$(git rev-parse --show-toplevel)
 echo "harness: local checks before signing"
 (cd "$root" && python3 checks/architecture.py && python3 checks/traceability.py) || {
   echo "harness: checks failed, nothing signed"; exit 1; }
+git -C "$root" add -A
 git -c gpg.format=ssh -c user.signingkey="$key" commit -q -S --no-verify -m "$message" \
   --trailer "Change: $change" --trailer "Model: $model" --trailer "Harness: agentic-supply-chain-demo"
 echo "harness: commit $(git rev-parse --short HEAD) signed, change «$change»"
