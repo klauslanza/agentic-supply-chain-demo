@@ -1,0 +1,11 @@
+# Owners per bounded context and of the supply chain itself. In this single-person demo every path points to the same
+# account; with a team, each line names the team that owns the context, and the ruleset requires its review.
+/src/orders/                 @klauslanza
+/openspec/specs/orders/      @klauslanza
+/src/catalog/                @klauslanza
+/openspec/specs/catalog/     @klauslanza
+# The supply chain: gate scripts, workflow, allowed signers, skip_specs. Owned by the architects.
+/checks/                     @klauslanza
+/.github/                    @klauslanza
+/.supply-chain/              @klauslanza
+/openspec/changes/*/.openspec.yaml @klauslanza

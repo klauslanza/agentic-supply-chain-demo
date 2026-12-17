@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  Two bounded contexts: catalog and orders. Each spec lives in openspec/specs/<context>/.
+  Every scenario must be covered by a test marked with @scenario("<scenario name>").

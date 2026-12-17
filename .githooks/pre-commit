@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Local hook: same checks as the server, run early. It is a convenience, not a guarantee: `git commit --no-verify`
+# skips it, and only the checks in CI decide what reaches main.
+cd "$(git rev-parse --show-toplevel)" && python3 checks/architecture.py && python3 checks/traceability.py

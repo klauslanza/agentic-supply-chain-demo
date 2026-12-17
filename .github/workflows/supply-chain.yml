@@ -1,0 +1,72 @@
+# The server-side gate. Every job is a required status check of the ruleset on main.
+# The gate scripts and the allowed signers are taken from the base branch, not from the pull request: a pull request
+# that edits checks/ or .supply-chain/ does not change how it is judged.
+name: supply-chain
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  BASE: ${{ github.event.pull_request.base.sha }}
+  HEAD: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pytest && pytest -q
+
+  openspec:
+    name: openspec
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npx -y @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive
+
+  architecture:
+    name: architecture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}", fetch-depth: 0 }
+      - run: git worktree add "$RUNNER_TEMP/main" "$BASE"
+      - run: python3 "$RUNNER_TEMP/main/checks/architecture.py"
+
+  traceability:
+    name: traceability
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}", fetch-depth: 0 }
+      - run: git worktree add "$RUNNER_TEMP/main" "$BASE"
+      - run: python3 "$RUNNER_TEMP/main/checks/traceability.py"
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}", fetch-depth: 0 }
+      - run: git worktree add "$RUNNER_TEMP/main" "$BASE"
+      - run: python3 "$RUNNER_TEMP/main/checks/coverage.py" "$BASE" "$HEAD"
+
+  attestation:
+    name: attestation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}", fetch-depth: 0 }
+      - run: git worktree add "$RUNNER_TEMP/main" "$BASE"
+      - run: python3 "$RUNNER_TEMP/main/checks/attestation.py" "$BASE" "$HEAD" "$RUNNER_TEMP/main/.supply-chain/allowed_signers"
