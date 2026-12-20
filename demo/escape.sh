@@ -21,6 +21,8 @@ TITLES=(
   "La via d'uscita ufficiale: skip_specs"
 )
 
+# The six checks in the order of the supply chain: results and failure details are always printed in this order.
+RANK='function rank(c) { return index(" tests openspec architecture traceability coverage attestation ", " " c " ") }'
 title() { printf '\n\033[1m%s · %s\033[0m\n' "$1" "${TITLES[$1]}"; }
 note() { printf '  \033[2m%s\033[0m\n' "$*"; }
 BASE_REF=origin/main; [ "${LOCAL:-0}" = 1 ] && BASE_REF=main
@@ -41,10 +43,14 @@ pr() {
   note "aspetto i controlli sul server..."
   sleep 8
   gh pr checks --watch --interval 5 >/dev/null 2>&1
-  gh pr checks 2>/dev/null | awk -F'\t' '{ m = ($2 == "pass") ? "✓" : "✗"; printf "  %s %s\n", m, $1 }' | sort -k2
+  gh pr checks 2>/dev/null | awk -F'\t' "$RANK"'{ m = ($2 == "pass") ? "✓" : "✗"; printf "%d\t  %s %s\n", rank($1), m, $1 }' \
+    | sort -n | cut -f2-
   local run
   run=$(gh run list --branch "$(git branch --show-current)" --limit 1 --json databaseId -q '.[0].databaseId')
-  gh run view "$run" --log-failed 2>/dev/null | cut -f3- | sed -E 's/^[^ ]+ //' | grep -E '^(✗|  - |✗ \[ERROR\]|  ✗)' \
+  # The failure details in the same order as the results: the log lines are «job, step, line», sorted by job.
+  gh run view "$run" --log-failed 2>/dev/null \
+    | awk -F'\t' "$RANK"'{ l = $0; sub(/^[^\t]*\t[^\t]*\t/, "", l); printf "%d\t%06d\t%s\n", rank($1), NR, l }' \
+    | sort -t "$(printf '\t')" -k1,1n -k2,2n | cut -f3- | sed -E 's/^[^ ]+ //' | grep -E '^(✗|  - |✗ \[ERROR\]|  ✗)' \
     | head -12 | sed 's/^/      /'
 }
 
