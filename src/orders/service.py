@@ -31,3 +31,10 @@ def fulfil(order: Order) -> Order:
         raise IllegalTransition(f"order {order.id} is {order.status}, it cannot be fulfilled")
     order.status = "fulfilled"
     return order
+
+
+def cancel(order: Order) -> Order:
+    if order.status != "accepted":
+        raise IllegalTransition(f"order {order.id} is {order.status}, it cannot be cancelled")
+    order.status = "cancelled"
+    return order
